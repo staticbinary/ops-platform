@@ -1,6 +1,7 @@
 # ADR 0004 — Private Kong Gateway v1 pilot
 
-Date: 2026-11-29. Status: proposed evaluation, not deployed.
+Date: 2026-11-29. Status: Phase A synthetic pilot deployed; technical tests passed.
+Operator session cleanup confirmation and real-consumer security gate remain open.
 
 ## Evidence and edition
 
@@ -147,3 +148,9 @@ does not remediate Kong's existing findings. Inspect executable first,
 then validate configuration and behavior. Python source remains historical
 candidate until replacement validated. No image deletion, runtime
 deployment, public exposure or inference authorized.
+
+## Phase A decision checkpoint
+
+Proceed only with design of Phase B admission boundary. See
+kubernetes/pilots/kong-gateway-v1/README.md for complete observed acceptance
+and outstanding gates. No real inference activation authorized.

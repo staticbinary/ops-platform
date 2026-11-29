@@ -6719,3 +6719,22 @@ The Ops Platform is evolving into a complete Platform Engineering environment th
 - Enterprise Applications
 
 The objective is to maintain a production-style environment that continuously expands practical experience in Platform Engineering, Infrastructure Engineering, DevSecOps, Site Reliability Engineering (SRE), and Security Operations while serving as a long-term portfolio and experimentation platform.
+
+
+## 2026-11-29 — Kong Gateway v1 checkpoint
+
+- Phase A: isolated CPU-only Kong OSS gateway and synthetic upstream deployed
+  and technical acceptance tests passed on feature/kong-gateway-v1.
+- Validated auth, route/method restrictions, credential hiding, request size,
+  local rate limit, restricted listeners, observed network isolation and
+  central metrics. Final combined footprint 90 MiB / 2 millicores, zero
+  restarts after ~30 minutes. Temporary Kubernetes client resources removed.
+- Prometheus regression: 11/11 historical series identical, 14/14 scrape
+  targets up, original 20Gi PVC retained, six health probes successful.
+- Pending: operator session cleanup confirmation; image advisory/applicability
+  review and re-scan before real consumers; dashboard/alerting acceptance.
+- Next: Phase B private host-side admission design, then separately approved
+  connectivity validation; Phase C one bounded inference consumer, Phase D
+  per-app onboarding. No public ingress, raw Ollama exposure, or new model
+  downloads. Existing identity/Terraform/hardening roadmap remains intact.
+- Evidence: ADR 0004 and pilot README. No main merge implied.

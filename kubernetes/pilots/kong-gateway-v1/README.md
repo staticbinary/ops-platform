@@ -1,7 +1,8 @@
 # Kong Gateway v1 — isolated synthetic pilot
 
-This directory is a pre-deployment candidate. No live Kubernetes manifests
-yet. Do not apply the fixture as a live configuration. Its key is deliberately
+Current status: deployed isolated synthetic pilot; technical acceptance tests
+passed. Historical checkpoints below describe earlier stages. Do not apply
+the unrendered credential fixture as a live configuration. Its key is deliberately
 a non-secret placeholder; generate an independent random credential locally
 and put rendered config in a protected Secret for eventual deployment.
 Keep credentials out of Git and terminal transcripts. Use pinned image
@@ -126,3 +127,30 @@ listener, authorized in-cluster client and forbidden paths, confirm actual
 STATICbrief probe_success, remove temporary test access and credential
 copies. Image vulnerability review remains a gate before real consumers.
 No dashboard or alert delivery acceptance claimed.
+
+## Phase A technical acceptance — 2026-11-29
+
+Exact negative paths /pilotx, /x/pilot, /pilot/extra all 404. TCP listener
+inspection in Kong pod showed only 8000 and 8100, no Admin API listener.
+Temporary client used existing Prometheus image pinned by digest, nonroot,
+read-only root, no service account token or API key, bounded resources and
+600-second deadline. Server dry runs and startup passed. With temporary
+egress permission for proxy and DNS, client got 401 from proxy (reachable
+but unauthenticated), and timed out connecting to upstream and status.
+Both temporary client pod and egress policy explicitly deleted.
+All six blackbox probe_success values were 1, including remote STATICbrief.
+Final snapshot after approximately 30 minutes: two pods Ready, zero
+restarts, three ClusterIP services without external IPs, five permanent
+NetworkPolicies. Kong 88Mi/1m, upstream 2Mi/1m. Point-in-time idle footprint,
+not throughput benchmark. No real model or application traffic.
+
+Technical tests passed; operator confirmation of stopped loopback
+port-forward and removal of local credential variables remains outstanding.
+Do not treat passing synthetic tests as security clearance for real traffic.
+Before Phase B/C connectivity, review exact Kong image advisories,
+applicability and available remediations; re-scan and explicitly approve
+remaining risk. Plan global admission across evaluation and application
+clients, preserve Ollama loopback, no raw management endpoints, no
+unapproved listener/firewall changes. Grafana dashboard, alert delivery,
+load, restart resilience and rollback drill not accepted by these tests.
+Feature branch only; no main merge.
