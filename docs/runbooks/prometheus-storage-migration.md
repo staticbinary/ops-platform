@@ -44,3 +44,35 @@ excluded; recent samples may be lost. Do not claim a complete snapshot.
   after this storage migration. Do not expose the admin or lifecycle HTTP API.
 
 No live provisioning or migration acceptance is implied by these manifests.
+
+## Acceptance evidence — 2026-11-29
+
+Operator executed the reviewed migration at commit 91a775bedc80a96e791e8c5185c8018d60207630.
+Server dry-run passed; promtool validated candidate config and eight alert
+rules. The original five completed blocks (22,171,639 samples) were copied
+off-cluster and 20/20 files matched source SHA-256. The 20Gi claim bound;
+the non-root restore pod had write access. Restored files matched the
+backup 20/20, and promtool listed all five original blocks with matching
+metadata. Original deployment/config and historical query baseline saved
+locally outside Git. Operator explicitly accepted loss of active WAL/head
+samples from the old ephemeral instance.
+
+Cutover startup at 08:35 UTC recognized five healthy blocks, loaded config,
+and reported retention 30d / 15GiB. Historical up query at 1795928400
+matched all 11 baseline series; live up returned 11 series with value 1.
+A subsequent replacement at 08:37 UTC changed the pod identity while
+retaining the same bound PV. WAL segments 0 and 1 replayed successfully
+(total replay 25.103171ms). Both historical and post-cutover query
+baselines matched 11/11 at their original evaluation timestamps. Final
+pod 1/1 ready, zero restarts, claim mounted in deployment. No errors in
+supplied startup log excerpts.
+
+Accepted: local persistent storage migration and controlled replacement
+recovery. Not a full backup of all prior samples or disaster recovery
+test. The restore mount was root-owned mode 0777; permission hardening
+remains open. Local-path provisioner has Delete reclaim policy, no
+expansion and no demonstrated quota enforcement. Scheduled independent
+backups, off-host recovery, capacity monitoring and Tempo persistence
+assessment remain follow-up work. No main merge performed; retain the
+feature branch as the deployed manifest source until integration is
+explicitly approved. Cross-host scrape configuration remains separate.
