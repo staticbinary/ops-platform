@@ -92,3 +92,37 @@ change yet. No new alerts/dashboard, real inference, public route or
 security remediation acceptance. Port-forward is not a network isolation
 test. Explicit stop/cleanup, broader policy testing and no-admin listener
 verification still open.
+
+## Central monitoring acceptance — 2026-11-29
+
+Scoped status ingress server dry run: existing four policies unchanged,
+one new policy accepted. Prometheus app label verified. After apply,
+Prometheus retrieved all four Kong counters via service DNS on TCP 8100;
+direct upstream 8080 and proxy 8000 remained denied (timeouts).
+This is an observed source-specific test, not exhaustive network isolation.
+
+Pre-rollout configuration and external targets and deployment JSON saved
+locally. Candidate drift check passed (only Kong scrape job added);
+initial standalone promtool check lacked Kubernetes service-account files,
+so validation moved inside existing Prometheus pod with a temporary config.
+Candidate syntax and all 14 rules passed; missing Kong discovery file was
+expected before target registration. Patched only kong-pilot.json, preserved
+both existing discovery keys. Applied config and controlled restart
+succeeded. No PVC replacement or gateway restart.
+
+Central query kong_http_requests_total returned the same four counters:
+200=7, 401=10, 413=1, 429=2. Historical up query at epoch 1795928400
+matched all 11 prior series exactly after restart. Current up query
+returned 14/14 targets up (13 previously); existing external worker and
+blackbox scrape targets retained. Worker telemetry age 69.803 seconds.
+PVC remained Bound, same original 20Gi volume. StaticOps 13/13 pods Ready,
+Kong 2/2 Ready with zero restarts; new Prometheus pod zero restarts.
+These are point-in-time checks; blackbox scrape up does not independently
+prove probe_success, nor does the historical query prove every sample
+was retained. No real inference or production consumer enabled.
+
+Remaining synthetic closeout: verify exact route negative cases, no admin
+listener, authorized in-cluster client and forbidden paths, confirm actual
+STATICbrief probe_success, remove temporary test access and credential
+copies. Image vulnerability review remains a gate before real consumers.
+No dashboard or alert delivery acceptance claimed.
