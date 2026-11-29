@@ -87,6 +87,14 @@ data:
           - files: ["/etc/prometheus/external/worker-*.json"]
             refresh_interval: 30s
 
+      - job_name: "kong-pilot"
+        metrics_path: /metrics
+        scrape_interval: 15s
+        scrape_timeout: 5s
+        file_sd_configs:
+          - files: ["/etc/prometheus/external/kong-*.json"]
+            refresh_interval: 30s
+
       - job_name: "cadvisor"
         kubernetes_sd_configs:
           - role: node

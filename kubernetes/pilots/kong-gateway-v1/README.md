@@ -59,3 +59,36 @@ No modifications to existing namespaces. Recreate strategy intentional for
 single-replica pilot. Review rollout before real traffic; delete only pilot
 namespace for complete rollback after confirming ownership. No production
 consumer, inference, TLS edge or cross-host route in this pilot.
+
+## Functional deployment evidence — 2026-11-29
+
+Server dry run accepted ten resources; immutable rendered Secret created
+with random 256-bit local key. Both deployments rolled out first attempt,
+1/1 each, zero restarts. Local loopback port-forward status ready. Missing
+and wrong key 401; initial valid-key tests in another PowerShell session
+had empty key, recovered locally from Secret without printing; GET/POST
+200 with exact synthetic JSON, demonstrating no nonempty apikey forwarded.
+Unknown suffix and DELETE 404. 20,000-byte POST 413 from Kong; after window
+reset five GETs 200, next two 429. Local metrics included 200=7 (service),
+401=10, 413=1, 429=2 (Kong), nginx metric errors=0, datastore reachable=1
+(DB-less, not evidence of a database). Snapshot gateway 80Mi/2m, upstream
+2Mi/1m, node 3812Mi/274m, 12% memory. Not a controlled load test or equivalent
+comparison to legacy AI Gateway. From existing Prometheus pod, direct
+upstream 8080 and gateway status 8100 timed out before policy change.
+This verifies observed denied paths, not every possible isolation path.
+
+Next: add only status port 8100 ingress from app=prometheus pods in
+ops-platform. This also permits readiness/status HTTP paths on that port,
+not just /metrics (NetworkPolicy is L3/L4). Proxy and upstream must remain
+denied. Verify actual pod labels and repeat connectivity tests. Central
+scrape job kong-pilot uses optional existing file discovery directory;
+local kong-pilot.json target kong-pilot-status.kong-gateway-pilot.svc.cluster.local:8100.
+Preserve all existing external target keys; patch only new key, not replace
+ConfigMap. Main config subPath requires controlled Prometheus rollout;
+validate exact candidate config and existing rules first, snapshot live
+config/deployment, compare drift and retain PVC. Verify existing worker,
+blackbox and historical data after rollout. No deployment of monitoring
+change yet. No new alerts/dashboard, real inference, public route or
+security remediation acceptance. Port-forward is not a network isolation
+test. Explicit stop/cleanup, broader policy testing and no-admin listener
+verification still open.
