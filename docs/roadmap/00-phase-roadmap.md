@@ -2,6 +2,20 @@
 
 > **Roadmap conventions:** Detailed historical records below describe implementation at the time of each entry. Older “in progress” and “next step” notes are historical unless repeated in the current backlog. Checked items are documented completed work; unchecked items are planned. Terraform development and staging currently share one Docker Desktop Kubernetes cluster but maintain separate local state.
 
+## Active direction — reusable infrastructure foundation (2026-11-28)
+
+StaticOps should be used to build and operate real infrastructure, not only as an isolated learning environment. New infrastructure requirements should first be evaluated against existing StaticOps capabilities. Reuse directly where compatible, adapt reusable patterns where necessary, and extend the platform when a real project requires a missing capability. Do not require independent applications to share a cluster, database, identity service or failure domain.
+
+Phase 7.5 implementation priorities are driven by actual consumers:
+- Inventory reusable deployment, configuration, health, backup, CI and telemetry patterns; distinguish legacy Compose-specific scripts from portable contracts.
+- Establish explicit resource ownership, state security, environment isolation and reviewed plan/apply boundaries before extending Terraform beyond the existing namespace modules. Existing infrastructure must not be imported or recreated without a reviewed migration plan.
+- Extract reusable service deployment and observability contracts as new workloads require them. Prefer Helm/GitOps or VM configuration management only when suitable to the target environment.
+- Standardize secret-safe expected-integration checks, startup verification, post-release validation, recoverability and drift reporting. Adopt these first in real release/configuration work.
+- Extend metrics/logs/traces, identity, TLS, workload isolation and security as actual consumers justify them. External applications should retain autonomous operation when the monitoring/control plane is unavailable.
+- Use existing bounded engineering validation tooling where appropriate; no implicit infrastructure mutation, deployment, automatic remediation or broad credential authority.
+
+Acceptance requires evidence of a real consumer benefiting from the reusable capability, not merely additional tools installed. Maintain the original learning objectives and historical roadmap. These are planned priorities, not claims of completed provisioning or live integration.
+
 ## Project Vision
 
 Build a modular enterprise platform that demonstrates modern Platform Engineering, Infrastructure Engineering, DevSecOps, Site Reliability Engineering (SRE), and Security Operations through practical implementation.
