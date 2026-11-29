@@ -71,3 +71,51 @@ no admin or upstream bypass, real metrics, explicit resource admission
 and fail-closed behavior before inference activation. Preserve private
 hostnames and credentials outside public Git. No deployment, purchase,
 model download, harness expansion or merge authorized by this ADR.
+
+## Preflight findings — 2026-11-29
+
+Remote WSL administration restored using the original ED25519 identity and
+strict verification of the previously trusted host key over Tailscale.
+Verified remote Docker Desktop Kubernetes context, Git 2.53.0, Docker
+29.9.3, Helm 4.2.3. No new key or remote API exposure. Private SSH details
+remain local.
+
+Legacy interview demo: operator 2.4.0 and AI Gateway 2.3.0-distroless.
+DataPlane Ready=False (Konnect gateway unprogrammed, API auth invalid);
+no resource requests/limits. Gateway consumed 6101 MiB, operator 142 MiB.
+Owner confirmed trial deactivation removed cloud configuration. Local
+configuration reference backup (11 resource definitions plus Helm metadata,
+two SHA-256 hashes recorded locally) is not a complete restorable release.
+Additional Konnect resource backup was requested but not confirmed.
+Removed data plane normally; its certificate and obsolete Konnect gateway
+required targeted test-and-remove JSON patches for the single remote cleanup
+finalizer. Remote cleanup bypassed, cloud absence based on owner report.
+Auth config finalizer cleared normally. Helm uninstall and namespace
+deletion succeeded; no remaining matching cluster RBAC/webhooks.
+CRDs deliberately retained. StaticOps 13/13 Ready, Traefik 1/1, Prometheus
+zero restarts. Node memory snapshots 10017 -> 4592 -> 3804 MiB, 32% -> 12%;
+not controlled measurements of individual resource release.
+
+Exact Kong image: docker.io/library/kong@sha256:80ab879a8a76be649f753378bea7afeeb6176150151a003d8d112d42aaf37e8c.
+Linux/amd64, image inspect 528501245 bytes, runtime 3.9.5, UID/GID 1001,
+non-root. No-network 512 MiB/1 CPU version check passed. Core four plugin
+directories present; also ai-proxy, ai-prompt-guard, ai-prompt-template,
+ai-prompt-decorator, ai-request-transformer, ai-response-transformer,
+opentelemetry. Presence is not licensing/behavior acceptance.
+
+Docker Scout 1.28.0: 224 packages indexed; 56 findings in 15 packages,
+0 critical/high, 52 medium, 4 low per scanner classification. Some medium
+findings have CVSS >=7.5. Available fixes reported for krb5, expat and
+glibc; other findings lack fixes. Upstream 3.9.5 changelog reports nginx
+security patches CVE-2026-123007 and CVE-2026-123633:
+https://github.com/Kong/kong/blob/master/CHANGELOG.md
+Separate Kong advisory review:
+https://developer.konghq.com/support/security/
+Scanner output is a snapshot, not a security certification. Restrict to
+isolated synthetic pilot; review applicability/remediation and re-scan
+before real consumer onboarding. No public ingress or inference.
+
+Next gate: exact-image declarative parse with four-plugin allowlist and
+non-secret fixture key. Pin and inspect deterministic Python upstream image
+before generating live deployment manifests. No cluster mutation authorized
+by this commit.

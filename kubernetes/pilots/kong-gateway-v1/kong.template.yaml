@@ -1,0 +1,50 @@
+# Validation fixture only. Never deploy with this placeholder credential.
+_format_version: "3.0"
+_transform: true
+services:
+  - name: synthetic-upstream
+    url: http://kong-pilot-upstream:8080
+    retries: 0
+    connect_timeout: 2000
+    read_timeout: 5000
+    write_timeout: 5000
+    routes:
+      - name: synthetic-pilot
+        paths:
+          - "~^/pilot$"
+        methods:
+          - GET
+          - POST
+        protocols:
+          - http
+        strip_path: true
+        plugins:
+          - name: key-auth
+            config:
+              key_names:
+                - apikey
+              key_in_header: true
+              key_in_query: false
+              key_in_body: false
+              hide_credentials: true
+          - name: rate-limiting
+            config:
+              minute: 5
+              policy: local
+              limit_by: consumer
+              fault_tolerant: false
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 16
+              size_unit: kilobytes
+consumers:
+  - username: pilot-consumer
+    keyauth_credentials:
+      - key: "__PILOT_API_KEY__"
+plugins:
+  - name: prometheus
+    config:
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: false
