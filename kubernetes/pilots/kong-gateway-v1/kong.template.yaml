@@ -11,7 +11,7 @@ services:
     routes:
       - name: synthetic-pilot
         paths:
-          - "~^/pilot$"
+          - "~/pilot$"
         methods:
           - GET
           - POST

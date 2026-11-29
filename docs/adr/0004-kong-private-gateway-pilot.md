@@ -119,3 +119,13 @@ Next gate: exact-image declarative parse with four-plugin allowlist and
 non-secret fixture key. Pin and inspect deterministic Python upstream image
 before generating live deployment manifests. No cluster mutation authorized
 by this commit.
+
+## Fixture validation checkpoint
+
+Initial exact-image declarative parse rejected regex path prefix ~^/; Kong
+requires ~/. Corrected to ~/pilot$; repeat parse and verify exact route
+behavior including prefixed/suffixed paths at runtime. No live gateway.
+Python upstream linux/amd64 image pinned to
+python@sha256:d76f585fb0d5107dd47143da5e61554fd9cae656a30f3470f815cb8475769b6a.
+Pull successful; AST syntax passed in network-disabled container as UID/GID
+10001, memory 128 MiB, 0.5 CPU. Functional and vulnerability checks pending.
