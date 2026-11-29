@@ -2,6 +2,70 @@
 
 > **Roadmap conventions:** Detailed historical records below describe implementation at the time of each entry. Older “in progress” and “next step” notes are historical unless repeated in the current backlog. Checked items are documented completed work; unchecked items are planned. Terraform development and staging currently share one Docker Desktop Kubernetes cluster but maintain separate local state.
 
+## Active direction — reusable infrastructure foundation (2026-11-28)
+
+StaticOps should be used to build and operate real infrastructure, not only as an isolated learning environment. New infrastructure requirements should first be evaluated against existing StaticOps capabilities. Reuse directly where compatible, adapt reusable patterns where necessary, and extend the platform when a real project requires a missing capability. Do not require independent applications to share a cluster, database, identity service or failure domain.
+
+Phase 7.5 implementation priorities are driven by actual consumers:
+- Inventory reusable deployment, configuration, health, backup, CI and telemetry patterns; distinguish legacy Compose-specific scripts from portable contracts.
+- Establish explicit resource ownership, state security, environment isolation and reviewed plan/apply boundaries before extending Terraform beyond the existing namespace modules. Existing infrastructure must not be imported or recreated without a reviewed migration plan.
+- Extract reusable service deployment and observability contracts as new workloads require them. Prefer Helm/GitOps or VM configuration management only when suitable to the target environment.
+- Standardize secret-safe expected-integration checks, startup verification, post-release validation, recoverability and drift reporting. Adopt these first in real release/configuration work.
+- Extend metrics/logs/traces, identity, TLS, workload isolation and security as actual consumers justify them. External applications should retain autonomous operation when the monitoring/control plane is unavailable.
+- Use existing bounded engineering validation tooling where appropriate; no implicit infrastructure mutation, deployment, automatic remediation or broad credential authority.
+
+Acceptance requires evidence of a real consumer benefiting from the reusable capability, not merely additional tools installed. Maintain the original learning objectives and historical roadmap. These are planned priorities, not claims of completed provisioning or live integration.
+
+
+## Current infrastructure checkpoint — 2026-11-29 EST
+
+StaticOps-first direction is now exercised by an actual independent workload,
+not just a design goal. Preserve separate application lifecycles and failure
+domains; monitoring loss must not stop production. No additional recurring
+service spend authorized.
+
+- [x] ICEBOX GitHub integration recovered (3/3 live, fresh, no warnings);
+  protected configuration persisted and API-only recreation verified.
+- [x] Expected GitHub integration release gate implemented and development-tested
+  (6 Python + 41 shell policy cases; live healthy probe). Full release activation,
+  rollback and deployment of this gate remain pending.
+- [x] StaticOps Prometheus persistence deployed: 20Gi claim, 30d/15GiB retention,
+  five completed TSDB blocks restored and 20/20 files independently verified.
+  Historical and newly collected queries matched 11/11 after pod replacement;
+  WAL replay and unchanged PV verified. Active old head/WAL loss accepted.
+- [x] Cross-host synthetic monitoring deployed using existing Blackbox Exporter,
+  private HTTPS and local file discovery; operator reported probe success.
+  Exact final continuous numeric sample was not supplied. Manual probe earlier
+  returned HTTP 200 and success=1. No private target addresses in public Git.
+- [x] ICEBOX Worker v1 deployed: dedicated non-root systemd identity, two-minute
+  observations, loopback exporter, private HTTPS route, 18/18 metrics ingested
+  by StaticOps with advancing timestamp. Guest/GitHub/backup observed and
+  GitHub/backup execution healthy. Backup status is not integrity proof.
+- [ ] Close remaining acceptance: final numeric synthetic sample, Grafana
+  visualization, notification delivery, reboot/stale-state testing and
+  post-cross-host historical query regression. Add independent scheduled
+  Prometheus backups, off-host restore, storage permission/capacity hardening
+  and Tempo persistence assessment. Track worker failure deduplication and
+  production impact; do not claim native ICEBOX GPU or host admission verified.
+- [ ] Private Kong gateway is the next major AI infrastructure milestone.
+  Evaluate exact self-hosted version, licensing/plugins, no-cost local
+  authenticated standard proxy fallback, Windows/cluster reachability and
+  resource admission before deployment. Initial consumer is a bounded local
+  inference client, not every application. No public exposure, no prompt/response
+  logging, no direct Ollama/admin access, no paid features or subscriptions.
+  Local model benchmarks and supervised validation tooling are useful evidence,
+  not proof of a global cross-consumer queue/gaming pause. Test authentication,
+  unauthorized rejection, rate/context/concurrency/timeout limits, cancellation,
+  offline behavior and actual gateway/runtime metrics. Keep native ICEBOX
+  inference, MCP, StaticLab routing and wider application onboarding separate
+  and demand-driven. StaticLab and Zephyr remain independent planned products.
+
+Source evidence: StaticOps persistence acceptance 7ad4c03, cross-host acceptance
+e9eb5ea; STATICbrief integration gate f5de541, worker acceptance 9ec5f38.
+Feature branches only; main integration reviews remain open. No new runtime
+changes are authorized by this checkpoint. Earlier dated roadmap records are
+historical; this checkpoint supersedes their status where explicitly stated.
+
 ## Project Vision
 
 Build a modular enterprise platform that demonstrates modern Platform Engineering, Infrastructure Engineering, DevSecOps, Site Reliability Engineering (SRE), and Security Operations through practical implementation.

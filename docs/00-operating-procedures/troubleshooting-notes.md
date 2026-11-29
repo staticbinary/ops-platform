@@ -9964,3 +9964,28 @@ Validated the ignore rules with `git check-ignore` and confirmed only intended T
 * Verified that `terraform-lab-staging` was Active.
 * Confirmed the staging state contains only `module.namespace.kubernetes_namespace_v1.this`.
 * Confirmed a subsequent `terraform plan` reported no changes.
+
+## 2026-11-29 — Cross-host observability findings
+
+- Prometheus initially had no PVC and used a relative TSDB path in its
+  writable container layer. A controlled non-root restoration and Recreate
+  rollout established a persistent claim; both old and new samples survived
+  subsequent replacement. See [storage migration](../runbooks/prometheus-storage-migration.md).
+- Local-path storage class uses Delete reclamation and no volume expansion.
+  Requested capacity is not a demonstrated quota; initial volume permissions
+  were root-owned 0777. Independent backups and permission hardening remain open.
+- ConfigMap subPath mounts require a rollout for main configuration; directory
+  mounts with file discovery allow target changes without replacing Prometheus.
+  Windows native argument serialization stripped JSON quotes. Write UTF-8
+  target files and create ConfigMap from-file; distinguish API state from
+  asynchronous projected-volume refresh before troubleshooting discovery.
+- Existing Blackbox Exporter reached the independent application over private
+  HTTPS without new network infrastructure. External worker subsequently
+  supplied 18 actual numeric observations; no application rebuild required.
+  Scrape success and application health are different from backup integrity.
+- Existing cluster was 13/13 Ready at inventory; Keycloak now ready but
+  functional IAM and historical restart causes not verified. Tempo PVC absent
+  from inventory; investigate independently, not as a blocker.
+- Do not conflate a successful scrape with Grafana UI or alert notification
+  acceptance. No public target values, credentials or private response bodies
+  in Git. See [cross-host runbook](../runbooks/cross-host-observability.md).
