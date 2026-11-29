@@ -62,6 +62,10 @@ data:
               - http://prometheus:9090/-/ready
               - http://grafana:3000/api/health
 
+        file_sd_configs:
+          - files: ["/etc/prometheus/external/blackbox-*.json"]
+            refresh_interval: 30s
+
         relabel_configs:
           - source_labels:
               - __address__
@@ -73,6 +77,15 @@ data:
 
           - target_label: __address__
             replacement: blackbox-exporter:9115
+
+      - job_name: "external-worker"
+        scheme: https
+        metrics_path: /ops-metrics
+        scrape_interval: 30s
+        scrape_timeout: 5s
+        file_sd_configs:
+          - files: ["/etc/prometheus/external/worker-*.json"]
+            refresh_interval: 30s
 
       - job_name: "cadvisor"
         kubernetes_sd_configs:
@@ -125,6 +138,57 @@ data:
               summary: "Auth Service is down"
               description: "The auth-service Prometheus target has been unavailable for at least 2 minutes."
               runbook: "docs/runbooks/service-outage.md"
+
+      - name: external-observability
+        rules:
+          - alert: ExternalApplicationProbeFailed
+            expr: (probe_success{job="blackbox-http",service!=""} == 0) or (up{job="blackbox-http",service!=""} == 0)
+            for: 2m
+            labels:
+              severity: high
+              category: platform
+            annotations:
+              summary: "External application probe failed"
+          - alert: ExternalApplicationCertificateExpiring
+            expr: probe_ssl_earliest_cert_expiry{job="blackbox-http",service!=""} - time() < 14 * 86400
+            for: 5m
+            labels:
+              severity: medium
+              category: platform
+            annotations:
+              summary: "External application TLS certificate expires within 14 days"
+          - alert: ExternalWorkerUnavailable
+            expr: (up{job="external-worker"} == 0) or (time() - icebox_worker_collected_timestamp_seconds > 300)
+            for: 2m
+            labels:
+              severity: high
+              category: platform
+            annotations:
+              summary: "External worker scrape unavailable or stale"
+          - alert: ExternalWorkerObservationUnverified
+            expr: (icebox_worker_guest_observed == 0) or (icebox_worker_github_observed == 0) or (icebox_worker_backup_observed == 0)
+            for: 5m
+            labels:
+              severity: medium
+              category: platform
+            annotations:
+              summary: "One or more worker observations are unverified"
+          - alert: ExternalWorkerGitHubDegraded
+            expr: icebox_worker_github_healthy == 0
+            for: 5m
+            labels:
+              severity: medium
+              category: platform
+            annotations:
+              summary: "GitHub integration reports degraded data"
+          - alert: ExternalWorkerBackupUnhealthy
+            expr: (icebox_worker_backup_success == 0) or (time() - icebox_worker_backup_completed_timestamp_seconds > 30 * 3600)
+            for: 5m
+            labels:
+              severity: high
+              category: platform
+            annotations:
+              summary: "Latest observed backup failed or is overdue"
 
       - name: ops-platform-security
         rules:

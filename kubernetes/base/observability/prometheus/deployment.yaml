@@ -46,6 +46,10 @@ spec:
               containerPort: 9090
 
           volumeMounts:
+            - name: external-targets
+              mountPath: /etc/prometheus/external
+              readOnly: true
+
             - name: prometheus-data
               mountPath: /prometheus/data
 
@@ -86,6 +90,11 @@ spec:
             failureThreshold: 3
 
       volumes:
+        - name: external-targets
+          configMap:
+            name: staticops-external-targets
+            optional: true
+
         - name: prometheus-data
           persistentVolumeClaim:
             claimName: prometheus-data
