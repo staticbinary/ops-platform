@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kong-gateway-pilot
+resources:
+  - workloads.yaml
+  - networkpolicies.yaml
+configMapGenerator:
+  - name: kong-pilot-upstream-config
+    files:
+      - nginx.conf

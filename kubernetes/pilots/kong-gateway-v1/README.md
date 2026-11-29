@@ -34,3 +34,28 @@ Validate nginx -t with no network, read-only root filesystem and bounded
 /tmp tmpfs before preparing Kubernetes resources. Runtime tests must prove
 GET/POST, exact paths, rejection of forwarded nonempty apikey and actual
 Kong policy enforcement. No upstream image deletion or live deployment.
+
+## Kubernetes candidate (2026-11-29)
+
+Operator's standalone NGINX -t succeeded with restricted container settings;
+early default /tmp/logs/error.log warning occurred before config was loaded.
+Pass -e stderr explicitly on startup and repeat restricted runtime check.
+The old Python fixture is not used. Namespace is separately managed; render
+with kubectl kustomize, then validate server-side after namespace exists.
+The manifests require an independently generated immutable Secret named
+kong-pilot-config containing kong.yml (replace exactly one placeholder in
+reviewed template with cryptographically random local key). Never create the
+Secret from unmodified template or commit rendered YAML. Create via stdin
+without printing its content; no kubectl apply last-applied annotation on
+Secret. Keep test key in operator memory, no command-line credential values.
+No public services, Ingress or admin listener. Local port-forward is for
+functional testing only and does not validate NetworkPolicy enforcement.
+Metrics stay local until a separate reviewed Prometheus scrape change.
+Verify DNS labels and policy support before applying. Restricted PSA labels,
+non-root UID/GID 1001, read-only roots, no token, all caps dropped, bounded
+emptyDirs and resource limits; runtime behavior still unverified. Both
+workloads use same digest; limits 512Mi/1 CPU and 64Mi/100m respectively.
+No modifications to existing namespaces. Recreate strategy intentional for
+single-replica pilot. Review rollout before real traffic; delete only pilot
+namespace for complete rollback after confirming ownership. No production
+consumer, inference, TLS edge or cross-host route in this pilot.

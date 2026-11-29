@@ -1,0 +1,224 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kong-pilot-upstream
+  labels:
+    app: kong-pilot-upstream
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kong-pilot-upstream
+  template:
+    metadata:
+      labels:
+        app: kong-pilot-upstream
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: docker.io/library/kong@sha256:80ab879a8a76be649f753378bea7afeeb6176150151a003d8d112d42aaf37e8c
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/local/bin/nginx"]
+          args: ["-e", "stderr", "-c", "/pilot/nginx.conf", "-p", "/tmp/", "-g", "daemon off;"]
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 2
+          volumeMounts:
+            - name: config
+              mountPath: /pilot
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: kong-pilot-upstream-config
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong-pilot-upstream
+spec:
+  type: ClusterIP
+  selector:
+    app: kong-pilot-upstream
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kong-pilot
+  labels:
+    app: kong-pilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kong-pilot
+  template:
+    metadata:
+      labels:
+        app: kong-pilot
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kong
+          image: docker.io/library/kong@sha256:80ab879a8a76be649f753378bea7afeeb6176150151a003d8d112d42aaf37e8c
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: KONG_DATABASE
+              value: "off"
+            - name: KONG_DECLARATIVE_CONFIG
+              value: /pilot/kong.yml
+            - name: KONG_PREFIX
+              value: /kong_prefix
+            - name: KONG_PLUGINS
+              value: key-auth,rate-limiting,request-size-limiting,prometheus
+            - name: KONG_NGINX_WORKER_PROCESSES
+              value: "1"
+            - name: KONG_PROXY_LISTEN
+              value: "0.0.0.0:8000"
+            - name: KONG_ADMIN_LISTEN
+              value: "off"
+            - name: KONG_STATUS_LISTEN
+              value: "0.0.0.0:8100"
+            - name: KONG_ANONYMOUS_REPORTS
+              value: "off"
+            - name: KONG_PROXY_ACCESS_LOG
+              value: "off"
+            - name: KONG_PROXY_ERROR_LOG
+              value: /dev/stderr
+            - name: KONG_LOG_LEVEL
+              value: notice
+            - name: KONG_STATUS_ACCESS_LOG
+              value: "off"
+          ports:
+            - name: proxy
+              containerPort: 8000
+            - name: status
+              containerPort: 8100
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /status/ready
+              port: status
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /status/ready
+              port: status
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: status
+            periodSeconds: 15
+            timeoutSeconds: 2
+          volumeMounts:
+            - name: config
+              mountPath: /pilot
+              readOnly: true
+            - name: prefix
+              mountPath: /kong_prefix
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          secret:
+            secretName: kong-pilot-config
+            defaultMode: 0440
+        - name: prefix
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong-pilot
+spec:
+  type: ClusterIP
+  selector:
+    app: kong-pilot
+  ports:
+    - name: proxy
+      port: 8000
+      targetPort: proxy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong-pilot-status
+spec:
+  type: ClusterIP
+  selector:
+    app: kong-pilot
+  ports:
+    - name: status
+      port: 8100
+      targetPort: status
