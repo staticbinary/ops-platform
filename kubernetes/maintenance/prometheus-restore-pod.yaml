@@ -1,0 +1,40 @@
+# Temporary maintenance workload; never include in the base apply.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prometheus-restore
+  namespace: ops-platform
+  labels:
+    app: prometheus-restore
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 7200
+  automountServiceAccountToken: false
+  securityContext:
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    fsGroupChangePolicy: OnRootMismatch
+  containers:
+    - name: restore
+      image: prom/prometheus:v3.13.1
+      imagePullPolicy: Never
+      command: ["/bin/sh", "-c", "sleep 7200"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      volumeMounts:
+        - name: prometheus-data
+          mountPath: /restore
+  volumes:
+    - name: prometheus-data
+      persistentVolumeClaim:
+        claimName: prometheus-data

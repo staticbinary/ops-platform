@@ -10,6 +10,12 @@ data:
     global:
       scrape_interval: 15s
 
+    storage:
+      tsdb:
+        retention:
+          time: 30d
+          size: 15GB
+
     alerting:
       alertmanagers:
         - static_configs:
