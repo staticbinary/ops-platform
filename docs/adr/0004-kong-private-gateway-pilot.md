@@ -129,3 +129,21 @@ Python upstream linux/amd64 image pinned to
 python@sha256:d76f585fb0d5107dd47143da5e61554fd9cae656a30f3470f815cb8475769b6a.
 Pull successful; AST syntax passed in network-disabled container as UID/GID
 10001, memory 128 MiB, 0.5 CPU. Functional and vulnerability checks pending.
+
+## Synthetic upstream security gate — 2026-11-29
+
+Corrected exact-image Kong declarative parse passed on clean checkout
+b6eba80. Pinned Python Alpine image syntax passed but Scout 1.28.0
+reported 57 packages, 17 findings in seven packages: 1 critical,
+12 high, 3 medium, 1 low. Critical zlib CVE-2026-4738 has reported
+fix 1.4-r0; OpenSSL and musl fixes also reported. SQLite high finding
+has no reported fix. Scanner findings are not established exploitability
+in the fixture. Reject this candidate for deployment; no live upstream.
+
+Prefer evaluating the already pinned Kong image's bundled OpenResty/NGINX
+as a separate deterministic HTTP fixture, with its own minimal config
+and non-root, bounded process. This avoids a second image dependency;
+does not remediate Kong's existing findings. Inspect executable first,
+then validate configuration and behavior. Python source remains historical
+candidate until replacement validated. No image deletion, runtime
+deployment, public exposure or inference authorized.
