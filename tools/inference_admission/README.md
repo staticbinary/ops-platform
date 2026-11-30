@@ -203,3 +203,21 @@ persistence. Preserve the existing application deployment boundaries.
 Image advisory remediation/review, TLS, private synthetic connectivity and
 separately approved real inference remain gates. No main merge, live
 migration, inference, new service or operational authorization.
+
+## Native shared-state compatibility candidate
+
+Consumer harness operator reported 223/223 passing at its gated launcher
+and standalone retirement checkpoint. Native SharedState now accepts only
+an explicit existing coordination root, deployment ID and expected
+fingerprint, matching coordination.v1 ASCII bytes, canonical root/file
+identity, execution.lock and PAUSE semantics, and RECOVERY_REQUIRED.
+No consumer data root is required. Synthetic core checks durable inhibition
+before acquisition and dispatch; uncertain completion/identity/cleanup or
+interruption attempts persistent marker creation while retaining the lock
+where possible and latching locally. Marker write failure cannot guarantee
+cross-process inhibition if the lock is also lost. Legacy disposable smoke
+State remains available unchanged in persistent behavior. Twelve extra
+fake-runtime tests (79 total expected). No shared smoke CLI or persistent
+listener enabled; no real inference. Separate implementation copies require
+actual cross-repository process compatibility tests and restricted-identity
+proof before activation. No automatic marker clearing or migration.

@@ -129,6 +129,13 @@ class State:
         if directory_identity(self.root) != self.identity:
             raise OSError("state root changed")
 
+    def recovery_required(self):
+        # Legacy disposable smoke state only; shared state overrides this.
+        return False
+
+    def mark_recovery(self):
+        pass
+
     def paused(self):
         self.verify_root()
         try:
@@ -168,6 +175,15 @@ class Admission:
         # Local latch supplements, but cannot replace, the shared lock.
         self.recovery = threading.Event()
 
+    def latch_recovery(self):
+        self.recovery.set()
+        try:
+            self.state.mark_recovery()
+        except Exception:
+            # Preserve the lock where possible. Do not leak paths or exceptions
+            # to the caller; a failed marker write cannot clear this latch.
+            pass
+
     def run(self, raw):
         try:
             parse_request(raw)
@@ -180,6 +196,8 @@ class Admission:
             started = self.clock()
             if not finite(started):
                 return Result("denied", "clock_invalid")
+            if self.state.recovery_required():
+                return Result("recovery_required", "recovery_latched")
             if self.state.paused():
                 return Result("denied", "paused")
         except Exception:
@@ -189,7 +207,7 @@ class Admission:
         except FileExistsError:
             return Result("denied", "busy")
         except LockIdentityUnknown:
-            self.recovery.set()
+            self.latch_recovery()
             return Result("recovery_required", "lock_identity_unverified")
         except Exception:
             return Result("denied", "state_unavailable")
@@ -200,7 +218,7 @@ class Admission:
         result = Result("denied", "runtime_unavailable")
         try:
             deadline = started + DEADLINE_SECONDS
-            if self.recovery.is_set():
+            if self.recovery.is_set() or self.state.recovery_required():
                 result = Result("recovery_required", "recovery_latched")
             elif self.state.paused():
                 result = Result("denied", "paused")
@@ -212,6 +230,8 @@ class Admission:
                     result = Result("denied", reason)
                 elif now >= deadline:
                     result = Result("denied", "deadline")
+                elif self.state.recovery_required():
+                    result = Result("recovery_required", "recovery_latched")
                 elif self.state.paused():
                     result = Result("denied", "paused")
                 else:
@@ -223,6 +243,10 @@ class Admission:
                         result = Result("denied", "deadline")
                     elif assess(snapshot, self.digest, dispatch_at):
                         result = Result("denied", assess(snapshot, self.digest, dispatch_at))
+                    elif self.state.recovery_required():
+                        result = Result("recovery_required", "recovery_latched")
+                    elif self.state.paused():
+                        result = Result("denied", "paused")
                     else:
                         safe = False
                         completion = self.runtime.execute_synthetic(deadline)
@@ -241,11 +265,11 @@ class Admission:
         finally:
             if not safe:
                 # Includes interruption via BaseException, even if it propagates.
-                self.recovery.set()
+                self.latch_recovery()
             else:
                 try:
                     self.state.release(owned)
                 except Exception:
-                    self.recovery.set()
+                    self.latch_recovery()
                     result = Result("recovery_required", "lock_cleanup_unverified")
         return result
