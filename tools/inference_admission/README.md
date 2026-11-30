@@ -71,3 +71,26 @@ operator supplies approved digest. Real integration remains pending.
 13 additional fake-probe tests, 35 total; no live resources in tests.
 ACL hardening, process identity, actual deadline and network/service
 security gates remain open. No real inference or listener.
+
+## Native observation acceptance and synthetic HTTP contract
+
+Operator verified 35/35 tests in 0.040s at a1286da; real observation was
+eligible at 0.079s age: VRAM used 1456/16303 MiB, GPU 2%, 41 C,
+RAM 29933.59 MiB, available commit 14541.59 MiB, zero resident models,
+exact approved gemma4:12b digest. All live coordination markers absent,
+working tree clean and no model loaded. This is observation only.
+
+api_contract.py is a pure transport-neutral request/response contract:
+POST /v1/synthetic, separate 256-bit bearer credential supplied locally,
+strict headers and framing, exact bounded JSON schema delegated to core.
+No actual listener, sockets, credential storage, real inference or service
+identity. 13 additional tests (48 total) use fake core or temporary state.
+Status mapping: completed 200, malformed 400, unauthenticated 401, unknown
+path 404, wrong method 405, missing length 411, size 413, type 415, busy 429,
+resource denial/recovery 503. Fixed reason labels only, no payload or key
+echo. An eventual transport must reject oversized framing before reading
+body, enforce bounded connections and actual deadlines, preserve duplicates,
+close connections on error, verify TLS and trusted callers; this pure
+contract does not establish those properties or serve as a public HTTP
+implementation. Real credential lifecycle, persistent recovery, state ACL,
+Kong image review and private connectivity remain open.
