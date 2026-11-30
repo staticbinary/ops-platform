@@ -99,3 +99,42 @@ inference require separate explicit approval and evidence. Review exact
 Kong pinned image vulnerabilities before real consumer connection.
 No main merge, service deployment, model download or changes to harness
 authorized by this ADR.
+
+## Protected coordination boundary proposal — 2026-11-29
+
+Operator inventory: NTFS volume healthy; current interactive shell is
+elevated. Evaluation state and code checkout inherit Authenticated Users
+Modify and Users ReadAndExecute from a broadly writable parent. State
+contains evaluation database and Docker telemetry file; no matching
+evaluation Python processes observed at inventory time. This is not
+proof all possible workload launchers are disabled.
+
+Prefer a dedicated admin-provisioned protected root outside that writable
+development tree, with independently permissioned runtime code, shared
+coordination state, and service-private state/credentials. Use a trusted
+machine-accessible Python interpreter, not an unreviewed user-writable
+interpreter or checkout for an unattended identity. Do not publish local
+account names, SIDs, absolute private paths or ACL dumps.
+
+Keep harness v0.22 unchanged until a separate reviewed coordination-root
+migration. Current harness derives PAUSE and execution.lock from the
+evaluation resource root; a new independent lock would silently permit
+concurrent work. Introduce explicit shared coordination root in a separate
+harness change, retaining legacy behavior only when the new service is
+disabled. Inventory every producer/consumer including validation worker,
+broker, selfcheck and manual pause/recovery procedures. Quiesce all old
+clients and verify absence of locks and active inference before synchronized
+cutover; deny mixed configurations. Retain existing data and evidence.
+Rollback requires stopping new service first, proving no active inference
+or unresolved recovery, then restoring the old contract for all clients.
+
+Prototype ACLs only on disposable folders: system/admin ownership and
+control; explicit non-elevated participant access to coordination alone;
+separate private data and immutable runtime boundary. A shared mkdir/rmdir
+protocol is cooperative, not mutual distrust between participants. Validate
+permissions under actual non-elevated identities and verify parents cannot
+be replaced by unrelated writers. Durable recovery design must be honored
+by every participant, not only the new service; no auto-reaping.
+Do not change live ACLs, create accounts, grant privileges, install service,
+or modify the frozen harness without separate review. Legacy checkout and
+data permissions remain an independent hardening item.
