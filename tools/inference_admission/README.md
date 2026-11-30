@@ -1,0 +1,40 @@
+# Native inference admission — Phase B.1 synthetic core
+
+This directory contains a standalone policy and cooperative execution-lock
+core, plus a fake runtime used exclusively in tests. No CLI/server, network
+listener, GPU probe, Ollama adapter, model execution, or production state
+root is configured. Tests use fresh temporary directories, never the live
+evaluation root. Python standard library only.
+
+Run from repository root:
+
+    python -m unittest discover -s tools/inference_admission -p "test_*.py" -v
+
+The request contract is deliberately synthetic (version 1, operation
+synthetic, exact model name); no prompts or options accepted. The proposed
+model digest is passed by trusted local configuration; tests use a fake
+digest. No model download. Initial thresholds mirror existing non-GPT-OSS
+evaluation policy. Fake snapshots use a monotonic time base; a real adapter
+must independently establish fresh device telemetry and model identity.
+No real deadline/cancellation guarantee is implemented: synthetic runtime
+receives a deadline, and late or uncertain completion retains the lock.
+The real adapter and HTTP connection budgets remain separate work.
+
+State uses atomic mkdir of execution.lock, the same protocol as the
+existing harness. A preexisting lock is never reclaimed. PAUSE inhibits
+new work; it is not cancellation. An unverified execution or cleanup
+retains the lock where possible and requires operator review. Directory
+identity checks are best effort in a cooperative trusted local directory,
+not protection from a malicious writer or all filesystem races. No service
+identity or ACL changes yet. Live evaluation root must not be used for
+these tests. No main merge or real consumer activation.
+
+Phase B.0 inventory (operator observed 2026-11-29): Ollama 0.40.19 loopback
+only, three installed model digests, no resident model, all three
+coordination markers absent. RTX 5070 Ti 14717 MiB free, 4% utilization,
+42 C; available RAM 30435 MiB, available commit 14869 MiB. Python 3.14.6.
+Existing evaluation root grants Authenticated Users Modify: hardening and
+identity isolation remain a gate before persistent service. Do not alter
+ACLs blindly. Phase A port-forward absent and operator confirmed
+credential cleanup. StaticLab and STATICbrief are future independent
+consumers; this core belongs to StaticOps shared infrastructure.
