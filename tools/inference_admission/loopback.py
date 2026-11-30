@@ -8,6 +8,8 @@ from api_contract import Response, response
 HEADER_LIMIT = 4096
 READ_SECONDS = 2.0
 WRITE_SECONDS = 2.0
+CLOSE_DRAIN_SECONDS = 0.5
+CLOSE_DRAIN_BYTES = 4096
 
 
 class Rejected(Exception):
@@ -96,6 +98,26 @@ def write_response(conn, result):
     conn.sendall(head.encode("ascii") + b"\r\n" + result.body)
 
 
+def finish_connection(conn):
+    """Best-effort graceful send shutdown and bounded discard, not parsing."""
+    try:
+        conn.shutdown(socket.SHUT_WR)
+        deadline = time.monotonic() + CLOSE_DRAIN_SECONDS
+        remaining_bytes = CLOSE_DRAIN_BYTES
+        while remaining_bytes > 0:
+            remaining_time = deadline - time.monotonic()
+            if remaining_time <= 0:
+                break
+            conn.settimeout(remaining_time)
+            chunk = conn.recv(min(1024, remaining_bytes))
+            if not chunk:
+                break
+            remaining_bytes -= len(chunk)
+    except OSError:
+        # Peer disconnected, timed out or reset. Never wait indefinitely.
+        pass
+
+
 class LoopbackOnce:
     """One accepted connection, ephemeral port, no persistent listener or queue.
 
@@ -138,6 +160,7 @@ class LoopbackOnce:
             try:
                 result = exchange(conn, self.api, self.read_seconds)
                 write_response(conn, result)
+                finish_connection(conn)
             except OSError:
                 # Disconnected peers cannot be sent an error; do not log bytes.
                 return

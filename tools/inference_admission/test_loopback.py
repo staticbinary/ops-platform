@@ -11,7 +11,8 @@ import unittest
 
 from admission import Admission, State
 from api_contract import SyntheticAPI, PATH
-from loopback import LoopbackOnce
+from loopback import LoopbackOnce, finish_connection, CLOSE_DRAIN_BYTES
+from unittest.mock import Mock
 import test_admission as fixtures
 
 
@@ -91,6 +92,24 @@ class LoopbackTests(unittest.TestCase):
     def test_oversized_headers(self):
         self.transact(lambda p: b"POST /v1/synthetic HTTP/1.1\r\nX: " + b"x"*4096,
                       431, "headers_too_large")
+
+    def test_rejected_large_body_discarded(self):
+        self.transact(lambda p: self.wire(p, body=b"x"*2048, token="b"*64),
+                      401, "unauthorized")
+
+    def test_close_discard_byte_cap(self):
+        conn = Mock()
+        conn.recv.side_effect = lambda count: b"x"*count
+        finish_connection(conn)
+        conn.shutdown.assert_called_once_with(socket.SHUT_WR)
+        self.assertEqual(sum(call.args[0] for call in conn.recv.call_args_list),
+                         CLOSE_DRAIN_BYTES)
+
+    def test_close_discard_timeout(self):
+        conn = Mock()
+        conn.recv.side_effect = TimeoutError()
+        finish_connection(conn)
+        conn.recv.assert_called_once()
 
     def test_invalid_host(self):
         self.transact(lambda p: self.wire(p).replace(b"Host: 127.0.0.1:", b"Host: other:"),

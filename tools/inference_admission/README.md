@@ -112,3 +112,15 @@ Socket time limits do not guarantee core execution deadlines. Before
 persistent service select a supported production transport, prove TLS,
 connection handling and recovery, and address filesystem ACL and Kong
 security gates. No listener remains after each test.
+
+## Windows socket shutdown correction
+
+Operator observed 59/60 passing on ab4b7cc, with WinError 10054 while
+receiving the oversized-header rejection. Likely cause: server closes
+with unread inbound bytes, allowing TCP reset to obscure the 431 response.
+After sending response, half-close write side and discard at most 4096
+additional bytes within 0.5 seconds, without parsing or dispatching them.
+Header and body acceptance limits unchanged. Extreme/continuing input may
+still reset a connection; delivery is best effort. Keep original failing
+case unchanged and add tests for rejected large body, byte cap and timeout.
+63 total tests, awaiting operator run. No live deployment.
