@@ -94,3 +94,21 @@ close connections on error, verify TLS and trusted callers; this pure
 contract does not establish those properties or serve as a public HTTP
 implementation. Real credential lifecycle, persistent recovery, state ACL,
 Kong image review and private connectivity remain open.
+
+## Finite loopback smoke transport
+
+Operator reported all 48 tests passed on 5489d3e. Added a finite, one
+connection, ephemeral IPv4 loopback-only smoke transport and 12 actual
+socket tests (60 total). No CLI or persistent service. Tests generate
+a credential in memory and use isolated temp state and fake runtime.
+API preflight rejects invalid authentication/framing/size before reading
+the remaining body; header reads may already include bounded body bytes.
+Absolute socket read deadline and bounded header/body bytes, close after
+one response, no keepalive/pipeline support. A pipelined suffix already
+read is rejected; later bytes are not processed. This is intentionally
+restricted HTTP/1.1 test code, not a hardened or production HTTP server.
+No TLS, real adapter, persistent identity, cancellation or live state access.
+Socket time limits do not guarantee core execution deadlines. Before
+persistent service select a supported production transport, prove TLS,
+connection handling and recovery, and address filesystem ACL and Kong
+security gates. No listener remains after each test.

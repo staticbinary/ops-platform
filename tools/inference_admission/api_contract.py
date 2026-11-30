@@ -82,7 +82,7 @@ class SyntheticAPI:
         self._token = token.encode("ascii")
         self._admission = admission
 
-    def handle(self, method, target, headers, body):
+    def preflight(self, method, target, headers):
         if target != PATH:
             return response(404, "denied", "not_found")
         if method != "POST":
@@ -106,7 +106,15 @@ class SyntheticAPI:
         if not re.fullmatch(r"0|[1-9][0-9]{0,9}", length):
             return response(400, "denied", "invalid_length")
         count = int(length)
-        if count > MAX_REQUEST_BYTES or (type(body) is bytes and len(body) > MAX_REQUEST_BYTES):
+        if count > MAX_REQUEST_BYTES:
+            return response(413, "denied", "request_too_large")
+        return count
+
+    def handle(self, method, target, headers, body):
+        count = self.preflight(method, target, headers)
+        if type(count) is Response:
+            return count
+        if type(body) is bytes and len(body) > MAX_REQUEST_BYTES:
             return response(413, "denied", "request_too_large")
         if type(body) is not bytes or len(body) != count:
             return response(400, "denied", "length_mismatch")
