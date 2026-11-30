@@ -175,3 +175,31 @@ Validate ACL changes on disposable state and test under actual
 non-elevated identities before any live migration. Recovery must persist
 across restart and prohibit auto-reaping uncertain locks. No state ACL,
 service account, model, firewall or listener changes in this checkpoint.
+
+## 2026-11-29 — Development checkpoint and next gates
+
+Phase A operator session cleanup confirmed. Native Phase B accepted 67/67
+synthetic tests and integrated read-only observation/synthetic smoke (0.091 s).
+The disposable NTFS ACL prototype passed filtered-token enforcement checks;
+operator confirmed removal of the exact prototype root. No live ACL changes,
+dedicated service identity or persistent native listener.
+
+A separate consumer harness development branch has passed 196 regression
+tests for internal shared coordination primitives, agent/worker integration
+and orchestration guards. This does not establish live shared-mode launch
+or native interoperability. Finish common trusted launch configuration,
+mailbox deployment identity, batch propagation and standalone execution
+safeguards; then implement native compatibility with the same contract.
+Test cross-process exclusion and recovery on disposable roots; actual
+restricted identities and protected machine runtime remain mandatory.
+Resolve SQLite connection lifecycle issues in the consumer harness.
+No unmanaged local client may be assumed to honor cooperative locking.
+
+Owner-approved priorities: complete shared coordination development, audit
+accepted infrastructure branch ancestry and deployment drift, then restore
+Grafana operational views and validate alert delivery. Independent backup,
+off-host restore, capacity and storage permissions remain separate from PVC
+persistence. Preserve the existing application deployment boundaries.
+Image advisory remediation/review, TLS, private synthetic connectivity and
+separately approved real inference remain gates. No main merge, live
+migration, inference, new service or operational authorization.
