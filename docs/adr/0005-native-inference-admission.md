@@ -138,3 +138,28 @@ by every participant, not only the new service; no auto-reaping.
 Do not change live ACLs, create accounts, grant privileges, install service,
 or modify the frozen harness without separate review. Legacy checkout and
 data permissions remain an independent hardening item.
+
+## Disposable NTFS ACL prototype — operator evidence
+
+Operator created a disposable ProgramData subtree with protected root
+ACL, Administrators/SYSTEM full control, participant read/traverse at
+root, read/execute inherited under Runtime, create files/directories
+at Coordination with inherit-only Modify on its children, and no
+participant grant under PrivateState. All initial directories and
+fixtures owned by Administrators. Under the existing account's filtered
+medium-integrity token (Administrators deny-only), runtime read
+succeeded, runtime write denied, temporary execution.lock mkdir/rmdir
+succeeded, private fixture read denied, coordination ACL modification
+denied, and attempted nonrecursive coordination-directory deletion
+returned an explicit access-denied IOException. Earlier elevated write
+was expected and is not restricted-token evidence.
+
+These results establish the basic disposable ACL pattern for one
+filtered interactive identity, not a dedicated service account,
+cross-identity lock protocol, hostile-participant isolation, or a
+production deployment. Verify prototype cleanup separately. Machine
+runtime remains a gate: current Python installation is per-user.
+No live evaluation state ACL, harness, Ollama, firewall or service
+configuration changes performed. Next design work is explicit shared
+coordination-root compatibility and migration; do not deploy two
+different coordination roots concurrently.
