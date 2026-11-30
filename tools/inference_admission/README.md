@@ -124,3 +124,20 @@ Header and body acceptance limits unchanged. Extreme/continuing input may
 still reset a connection; delivery is best effort. Keep original failing
 case unchanged and add tests for rejected large body, byte cap and timeout.
 63 total tests, awaiting operator run. No live deployment.
+
+## Loopback acceptance and combined smoke candidate
+
+Operator reported 63/63 tests passed on 3faf342 after Windows shutdown
+correction. The one-shot smoke.py combines real read-only observation
+with the existing synthetic admission/API/loopback layers; only fresh
+temporary state and an ephemeral random key, no configurable shared root.
+Four sequential exchanges check unauthorized, PAUSE, busy, then live
+resource observation with a deterministic no-I/O synthetic completion.
+An ordinary denial is distinct from failure and is not permission to
+override thresholds. Four extra tests (67 total) use fake observations.
+No real inference, persistent listener, Windows permission or firewall
+changes. This local test transport is not the production transport.
+Probe socket timeout is not a guaranteed wall-clock deadline; no
+adversarial loopback or persistent recovery guarantee. Next gate is
+protected coordination state and least-privilege service identity,
+then supported TLS transport and Kong image/security review.
