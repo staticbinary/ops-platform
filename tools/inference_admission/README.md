@@ -141,3 +141,37 @@ Probe socket timeout is not a guaranteed wall-clock deadline; no
 adversarial loopback or persistent recovery guarantee. Next gate is
 protected coordination state and least-privilege service identity,
 then supported TLS transport and Kong image/security review.
+
+## Integrated local acceptance — 2026-11-29
+
+Operator verified 67/67 tests in 0.462s on ca37ae1; live-observation
+synthetic smoke passed in 0.091s: unauthorized 401, paused 503, busy
+429, synthetic completion 200; one observation and one synthetic call,
+temporary busy lock preserved, owned temporary lock removed. Live
+PAUSE, agent.lock and execution.lock absent, no resident models, clean
+working tree. These are disposable-state tests, not live shared-lock,
+persistent service, actual inference or Kong connectivity acceptance.
+Phase A operator confirmed local credential cleanup and no port-forward
+listeners during B.0 inventory.
+
+## Persistent coordination design gate
+
+The existing evaluation root has Authenticated Users Modify; do not
+grant a new service principal unrestricted access to evaluation state
+or assume directory identity checks defeat local writers. First inventory
+actual harness and worker identities, ACL inheritance, reparse points,
+and volume filesystem; do not read credential material or publish
+local identities/paths. Stop and review if live lock or active workload.
+A dedicated coordination-only root is preferred long-term, separating
+lock/PAUSE from evidence DB, mailbox, and any application credentials.
+Existing frozen harness currently derives execution.lock and PAUSE from
+its resource root; moving either silently would break mutual exclusion.
+Any change to that contract needs a separately reviewed harness change
+and synchronized migration, with old clients quiesced. Alternative is
+a protected shared root using narrowly scoped Windows access, after
+demonstrating both identities can coordinate but cannot alter unrelated
+evidence. No choice authorized yet; compare after local inventory.
+Validate ACL changes on disposable state and test under actual
+non-elevated identities before any live migration. Recovery must persist
+across restart and prohibit auto-reaping uncertain locks. No state ACL,
+service account, model, firewall or listener changes in this checkpoint.
