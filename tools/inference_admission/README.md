@@ -38,3 +38,19 @@ identity isolation remain a gate before persistent service. Do not alter
 ACLs blindly. Phase A port-forward absent and operator confirmed
 credential cleanup. StaticLab and STATICbrief are future independent
 consumers; this core belongs to StaticOps shared infrastructure.
+
+## Initial regression and recovery hardening
+
+Operator reported 16/16 tests passing on d4b156e under Windows Python
+3.14.6; live PAUSE, agent.lock and execution.lock absent and ollama ps
+empty afterward. No actual inference or shared-root mutation.
+Follow-up adds a process-local recovery latch for uncertain completion,
+lock identity or cleanup, including interruption. Recheck snapshot age
+and clock before dispatch. Existing shared lock remains authoritative
+across cooperating processes. A missing/deleted lock cannot protect
+other processes or survive service restart via this local latch; do not
+claim persistent recovery or hostile-writer protection. Real service
+activation requires protected coordination and explicit recovery procedure.
+Six new test methods cover missing/replaced lock, uncertain acquisition,
+interrupt, invalid clock and aging snapshot. Run all 22 methods before
+acceptance. No host changes authorized by this commit.

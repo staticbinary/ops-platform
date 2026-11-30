@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import re
 import stat
+import threading
 import time
 
 MODEL = "gemma4:12b"
@@ -111,6 +112,10 @@ def directory_identity(path):
     return info.st_dev, info.st_ino
 
 
+class LockIdentityUnknown(OSError):
+    pass
+
+
 class State:
     """Cooperative mkdir protocol; NOT a boundary against malicious local writers."""
     def __init__(self, root):
@@ -136,7 +141,10 @@ class State:
         self.verify_root()
         self.lock.mkdir()  # Same atomic operation as existing evaluation harness.
         # If identity cannot be established, preserve lock for operator review.
-        return directory_identity(self.lock)
+        try:
+            return directory_identity(self.lock)
+        except Exception:
+            raise LockIdentityUnknown("new lock identity unverified") from None
 
     def verify_owned(self, identity):
         self.verify_root()
@@ -157,6 +165,8 @@ class Admission:
         self.runtime = runtime
         self.digest = expected_digest
         self.clock = clock
+        # Local latch supplements, but cannot replace, the shared lock.
+        self.recovery = threading.Event()
 
     def run(self, raw):
         try:
@@ -164,8 +174,12 @@ class Admission:
         except (ValueError, RecursionError):
             return Result("denied", "invalid_request")
 
+        if self.recovery.is_set():
+            return Result("recovery_required", "recovery_latched")
         try:
             started = self.clock()
+            if not finite(started):
+                return Result("denied", "clock_invalid")
             if self.state.paused():
                 return Result("denied", "paused")
         except Exception:
@@ -174,6 +188,9 @@ class Admission:
             owned = self.state.acquire()
         except FileExistsError:
             return Result("denied", "busy")
+        except LockIdentityUnknown:
+            self.recovery.set()
+            return Result("recovery_required", "lock_identity_unverified")
         except Exception:
             return Result("denied", "state_unavailable")
 
@@ -183,7 +200,9 @@ class Admission:
         result = Result("denied", "runtime_unavailable")
         try:
             deadline = started + DEADLINE_SECONDS
-            if self.state.paused():
+            if self.recovery.is_set():
+                result = Result("recovery_required", "recovery_latched")
+            elif self.state.paused():
                 result = Result("denied", "paused")
             else:
                 snapshot = self.runtime.observe()
@@ -197,24 +216,36 @@ class Admission:
                     result = Result("denied", "paused")
                 else:
                     self.state.verify_owned(owned)
-                    safe = False
-                    completion = self.runtime.execute_synthetic(deadline)
-                    finished = self.clock()
-                    if (type(completion) is Completion
-                            and completion.terminated is True
-                            and completion.unloaded is True
-                            and finite(finished) and now <= finished < deadline):
-                        safe = True
-                        result = Result("accepted", "completed")
+                    dispatch_at = self.clock()
+                    if not finite(dispatch_at) or dispatch_at < now:
+                        result = Result("denied", "clock_invalid")
+                    elif dispatch_at >= deadline:
+                        result = Result("denied", "deadline")
+                    elif assess(snapshot, self.digest, dispatch_at):
+                        result = Result("denied", assess(snapshot, self.digest, dispatch_at))
                     else:
-                        result = Result("recovery_required", "completion_unverified")
+                        safe = False
+                        completion = self.runtime.execute_synthetic(deadline)
+                        finished = self.clock()
+                        if (type(completion) is Completion
+                                and completion.terminated is True
+                                and completion.unloaded is True
+                                and finite(finished) and dispatch_at <= finished < deadline):
+                            safe = True
+                            result = Result("accepted", "completed")
+                        else:
+                            result = Result("recovery_required", "completion_unverified")
         except Exception:
             result = (Result("denied", "runtime_unavailable") if safe else
                       Result("recovery_required", "execution_uncertain"))
         finally:
-            if safe:
+            if not safe:
+                # Includes interruption via BaseException, even if it propagates.
+                self.recovery.set()
+            else:
                 try:
                     self.state.release(owned)
                 except Exception:
+                    self.recovery.set()
                     result = Result("recovery_required", "lock_cleanup_unverified")
         return result

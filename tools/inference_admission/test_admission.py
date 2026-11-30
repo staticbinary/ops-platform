@@ -116,7 +116,9 @@ class AdmissionTests(unittest.TestCase):
             raise TimeoutError("private detail")
         self.runtime.during = fail
         self.run_case(Result("recovery_required", "execution_uncertain"), retained=True, calls=1)
-        self.run_case(Result("denied", "busy"), retained=True, calls=1)
+        self.run_case(Result("recovery_required", "recovery_latched"), retained=True, calls=1)
+        other = Admission(State(self.root), Fake(), DIGEST, lambda: 100)
+        self.assertEqual(other.run(REQUEST), Result("denied", "busy"))
 
     def test_unverified_completion_retains_lock(self):
         self.runtime.during = lambda: Completion(True, False)
@@ -160,6 +162,51 @@ class AdmissionTests(unittest.TestCase):
         self.assertFalse(worker.is_alive())
         self.assertEqual(results, [Result("accepted", "completed")])
         self.assertFalse(self.state.lock.exists())
+
+    def test_missing_lock_latches_recovery(self):
+        def remove():
+            self.state.lock.rmdir()
+            return Completion(True, True)
+        self.runtime.during = remove
+        self.run_case(Result("recovery_required", "lock_cleanup_unverified"), calls=1)
+        self.run_case(Result("recovery_required", "recovery_latched"), calls=1)
+
+    def test_replaced_lock_not_removed(self):
+        def replace_lock():
+            self.state.lock.rename(self.root / "old-lock")
+            self.state.lock.mkdir()
+            return Completion(True, True)
+        self.runtime.during = replace_lock
+        self.run_case(Result("recovery_required", "lock_cleanup_unverified"), retained=True, calls=1)
+        self.assertTrue((self.root / "old-lock").is_dir())
+        self.run_case(Result("recovery_required", "recovery_latched"), retained=True, calls=1)
+
+    def test_identity_unknown_after_acquire(self):
+        from admission import LockIdentityUnknown
+        def acquire():
+            self.state.lock.mkdir()
+            raise LockIdentityUnknown()
+        self.state.acquire = acquire
+        self.run_case(Result("recovery_required", "lock_identity_unverified"), retained=True)
+        self.run_case(Result("recovery_required", "recovery_latched"), retained=True)
+
+    def test_interruption_retains_lock(self):
+        def interrupt():
+            raise KeyboardInterrupt()
+        self.runtime.during = interrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.admission.run(REQUEST)
+        self.assertTrue(self.state.lock.exists())
+        self.run_case(Result("recovery_required", "recovery_latched"), retained=True, calls=1)
+
+    def test_clock_invalid(self):
+        self.now = float("nan")
+        self.run_case(Result("denied", "clock_invalid"))
+
+    def test_snapshot_ages_before_dispatch(self):
+        values = iter((100, 100, 106))
+        self.admission.clock = lambda: next(values)
+        self.run_case(Result("denied", "telemetry_stale"))
 
     def test_missing_state_root(self):
         with self.assertRaises((OSError, ValueError)):
