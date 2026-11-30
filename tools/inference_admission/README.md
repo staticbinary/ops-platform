@@ -54,3 +54,20 @@ activation requires protected coordination and explicit recovery procedure.
 Six new test methods cover missing/replaced lock, uncertain acquisition,
 interrupt, invalid clock and aging snapshot. Run all 22 methods before
 acceptance. No host changes authorized by this commit.
+
+## Read-only native observation candidate
+
+Operator reported 22/22 passing in 0.034s on 8cc0ab3. New telemetry.py
+is a one-shot Windows observation CLI, not a server or execution adapter.
+Reads NVIDIA metrics via explicitly configured absolute executable,
+GlobalMemoryStatusEx and GetPerformanceInfo (uses lesser available commit
+value), fixed loopback GET /api/tags and /api/ps only. No environment
+proxy, redirects, prompts, management calls or state-root access.
+The oldest sample timestamp determines freshness. Bounded JSON and
+subprocess timeout; HTTP socket timeout is not an absolute deadline.
+Observe-only eligible is NOT an admission grant: no lock or PAUSE check,
+no dispatch and no guarantee resources remain available. A trusted local
+operator supplies approved digest. Real integration remains pending.
+13 additional fake-probe tests, 35 total; no live resources in tests.
+ACL hardening, process identity, actual deadline and network/service
+security gates remain open. No real inference or listener.
